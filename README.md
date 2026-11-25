@@ -50,5 +50,5 @@ defina `COLOSOFT_TEST_S3_URL` (e, se preciso, `COLOSOFT_TEST_S3_ACCESS_KEY` e
 
 ## Publicação
 
-A versão vem da tag (`MinVer`). O workflow `release.yml` publica no feed definido pelos secrets
-`NUGET_SOURCE` e `NUGET_API_KEY` do repositório.
+A versão vem da tag (`MinVer`). O workflow `release.yml` publica no feed privado da Colosoft
+(`https://www.colosoft.com.br/nuget`) com o secret `COLOSOFT_NUGET_API_KEY`.

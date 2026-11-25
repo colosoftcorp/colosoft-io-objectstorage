@@ -28,4 +28,4 @@ jobs:
         run: dotnet pack -c Release
 
       - name: Publish
-        run: dotnet nuget push ./output/Release/*.nupkg -k ${{ secrets.NUGET_API_KEY }} -s ${{ secrets.NUGET_SOURCE }}
+        run: dotnet nuget push ./output/Release/*.nupkg -k ${{ secrets.COLOSOFT_NUGET_API_KEY }} -s https://www.colosoft.com.br/nuget --skip-duplicate
