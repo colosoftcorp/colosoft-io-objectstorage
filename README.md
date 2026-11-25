@@ -41,6 +41,29 @@ services
 
 `IObjectStorage` é scoped (bucket da organização atual); `IGlobalObjectStorage` é singleton.
 
+### Endpoint e credenciais
+
+| Configuração | Comportamento |
+|---|---|
+| `ServiceUrl` informado | Usa a URL (SeaweedFS, MinIO, R2 e outros compatíveis); `Region` vira a região de assinatura |
+| `ServiceUrl` vazio | Usa o endpoint da AWS da `Region` (por exemplo `sa-east-1`); prefira `ForcePathStyle = false` |
+| `AccessKey` + `SecretKey` | Chave fixa |
+| `AccessKey` + `SecretKey` + `SessionToken` | Credencial temporária do STS |
+| Sem `AccessKey` e `SecretKey` | Cadeia padrão do SDK: variáveis `AWS_*`, perfil, SSO, *web identity* e role da EC2/ECS/EKS |
+
+`AccessKey` e `SecretKey` vão juntos, e `SessionToken` exige os dois. Na AWS, o nome do bucket é único
+no mundo todo: use um `BucketPrefix` bem distintivo.
+
+```csharp
+services.AddObjectStorageS3Services(new ObjectStorageOptions
+{
+    Region = "sa-east-1",
+    ForcePathStyle = false,
+    BucketPrefix = "minhaempresa-ecutter",
+    Environment = "producao",
+});
+```
+
 ## Testes
 
 `dotnet test` roda os testes de contrato em memória e em disco. Para rodar também contra um S3 real,

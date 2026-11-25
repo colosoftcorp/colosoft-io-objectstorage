@@ -1,3 +1,4 @@
+using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
 using Colosoft.IO.ObjectStorage;
@@ -36,16 +37,48 @@ public static class ObjectStorageS3DependencyInjectionExtensions
         return services;
     }
 
-    internal static IAmazonS3 CreateClient(ObjectStorageOptions options) =>
-        new AmazonS3Client(
-            new BasicAWSCredentials(options.AccessKey, options.SecretKey),
-            new AmazonS3Config
-            {
-                ServiceURL = options.ServiceUrl,
-                ForcePathStyle = options.ForcePathStyle,
-                AuthenticationRegion = options.Region,
-                Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds),
-                RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-                ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
-            });
+    internal static IAmazonS3 CreateClient(ObjectStorageOptions options)
+    {
+        var config = CreateConfig(options);
+        var credentials = CreateCredentials(options);
+
+        return credentials == null
+            ? new AmazonS3Client(config)
+            : new AmazonS3Client(credentials, config);
+    }
+
+    internal static AmazonS3Config CreateConfig(ObjectStorageOptions options)
+    {
+        var config = new AmazonS3Config
+        {
+            ForcePathStyle = options.ForcePathStyle,
+            Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds),
+            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+        };
+
+        if (string.IsNullOrWhiteSpace(options.ServiceUrl))
+        {
+            config.RegionEndpoint = RegionEndpoint.GetBySystemName(options.Region);
+        }
+        else
+        {
+            config.ServiceURL = options.ServiceUrl;
+            config.AuthenticationRegion = options.Region;
+        }
+
+        return config;
+    }
+
+    internal static AWSCredentials? CreateCredentials(ObjectStorageOptions options)
+    {
+        if (!options.HasStaticCredentials)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(options.SessionToken)
+            ? new BasicAWSCredentials(options.AccessKey, options.SecretKey)
+            : new SessionAWSCredentials(options.AccessKey, options.SecretKey, options.SessionToken);
+    }
 }

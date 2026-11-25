@@ -14,6 +14,8 @@ public class ObjectStorageOptions
 
     public string? SecretKey { get; set; }
 
+    public string? SessionToken { get; set; }
+
     public bool ForcePathStyle { get; set; } = true;
 
     public string Region { get; set; } = "us-east-1";
@@ -24,16 +26,30 @@ public class ObjectStorageOptions
 
     public int TimeoutSeconds { get; set; } = 60;
 
+    public bool HasStaticCredentials => !string.IsNullOrWhiteSpace(this.AccessKey) && !string.IsNullOrWhiteSpace(this.SecretKey);
+
     public void Validate()
     {
-        if (string.IsNullOrWhiteSpace(this.ServiceUrl) || !Uri.TryCreate(this.ServiceUrl, UriKind.Absolute, out _))
+        if (!string.IsNullOrWhiteSpace(this.ServiceUrl) && !Uri.TryCreate(this.ServiceUrl, UriKind.Absolute, out _))
         {
             throw new InvalidOperationException($"{SectionName}:{nameof(this.ServiceUrl)} precisa ser uma URL absoluta.");
         }
 
-        if (string.IsNullOrWhiteSpace(this.AccessKey) || string.IsNullOrWhiteSpace(this.SecretKey))
+        if (string.IsNullOrWhiteSpace(this.Region))
         {
-            throw new InvalidOperationException($"{SectionName}:{nameof(this.AccessKey)} e {SectionName}:{nameof(this.SecretKey)} são obrigatórios.");
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.Region)} é obrigatório.");
+        }
+
+        if (string.IsNullOrWhiteSpace(this.AccessKey) != string.IsNullOrWhiteSpace(this.SecretKey))
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:{nameof(this.AccessKey)} e {SectionName}:{nameof(this.SecretKey)} são informados juntos; sem os dois, as credenciais vêm da cadeia padrão do SDK.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(this.SessionToken) && !this.HasStaticCredentials)
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:{nameof(this.SessionToken)} exige {SectionName}:{nameof(this.AccessKey)} e {SectionName}:{nameof(this.SecretKey)}.");
         }
 
         this.ValidateLocation();
