@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Description>Implementação S3 (AWS S3, SeaweedFS, MinIO e compatíveis) do object storage da Colosoft.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Colosoft.IO.ObjectStorage.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" Version="4.0.104.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Colosoft.IO.ObjectStorage\Colosoft.IO.ObjectStorage.csproj" />
+  </ItemGroup>
+
+</Project>

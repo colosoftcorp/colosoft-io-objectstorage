@@ -1,0 +1,60 @@
+using System;
+
+namespace Colosoft.IO.ObjectStorage;
+
+public class ObjectStorageOptions
+{
+    public const string SectionName = "ObjectStorage";
+
+    public bool Enabled { get; set; }
+
+    public string? ServiceUrl { get; set; }
+
+    public string? AccessKey { get; set; }
+
+    public string? SecretKey { get; set; }
+
+    public bool ForcePathStyle { get; set; } = true;
+
+    public string Region { get; set; } = "us-east-1";
+
+    public string? BucketPrefix { get; set; }
+
+    public string? Environment { get; set; }
+
+    public int TimeoutSeconds { get; set; } = 60;
+
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(this.ServiceUrl) || !Uri.TryCreate(this.ServiceUrl, UriKind.Absolute, out _))
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.ServiceUrl)} precisa ser uma URL absoluta.");
+        }
+
+        if (string.IsNullOrWhiteSpace(this.AccessKey) || string.IsNullOrWhiteSpace(this.SecretKey))
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.AccessKey)} e {SectionName}:{nameof(this.SecretKey)} são obrigatórios.");
+        }
+
+        this.ValidateLocation();
+
+        if (this.TimeoutSeconds <= 0)
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.TimeoutSeconds)} precisa ser maior que zero.");
+        }
+    }
+
+    public void ValidateLocation()
+    {
+        if (!ObjectStorageBuckets.IsValidPrefix(this.BucketPrefix))
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:{nameof(this.BucketPrefix)} é obrigatório e aceita só letras minúsculas, números e hífen, com até {ObjectStorageBuckets.PrefixMaxLength} caracteres.");
+        }
+
+        if (string.IsNullOrWhiteSpace(this.Environment))
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.Environment)} é obrigatório.");
+        }
+    }
+}
