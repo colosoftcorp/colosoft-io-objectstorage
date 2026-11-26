@@ -38,6 +38,8 @@ public sealed class FileSystemObjectStorageTest : ObjectStorageContractTest
         Assert.False(File.Exists(Path.Combine(this.root, "fora.bin")));
     }
 
+    protected override bool PersistsContentType => false;
+
     protected override void Register(IServiceCollection services, ObjectStorageOptions options) =>
         services.AddObjectStorageFileSystemServices(options, this.root);
 

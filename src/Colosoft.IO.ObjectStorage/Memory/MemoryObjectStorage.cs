@@ -41,15 +41,38 @@ internal sealed class MemoryObjectStorage : IGlobalObjectStorage
         using (var buffer = new MemoryStream())
         {
             await content.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
-            objects[key] = new MemoryObjectStorageStore.MemoryObject(buffer.ToArray(), DateTimeOffset.UtcNow);
+            objects[key] = new MemoryObjectStorageStore.MemoryObject(buffer.ToArray(), contentType, DateTimeOffset.UtcNow);
         }
     }
 
-    public Task<byte[]?> Get(string key, CancellationToken cancellationToken)
+    public Task<ObjectStorageContent?> OpenRead(string key, CancellationToken cancellationToken) =>
+        this.OpenRead(key, 0, null, cancellationToken);
+
+    public Task<ObjectStorageContent?> OpenRead(string key, long offset, long? length, CancellationToken cancellationToken)
+    {
+        ObjectStorageKeys.Validate(key);
+        ObjectStorageRange.Validate(offset, length);
+
+        if (!(this.Objects() is { } objects) || !objects.TryGetValue(key, out var item))
+        {
+            return Task.FromResult<ObjectStorageContent?>(null);
+        }
+
+        var range = ObjectStorageRange.Resolve(offset, length, item.Content.LongLength);
+        var stream = new MemoryStream(item.Content, (int)range.Offset, (int)range.Length, false);
+
+        return Task.FromResult<ObjectStorageContent?>(
+            new ObjectStorageContent(stream, range.Length, item.Content.LongLength, item.ContentType, item.LastModified, null));
+    }
+
+    public Task<ObjectStorageEntry?> Stat(string key, CancellationToken cancellationToken)
     {
         ObjectStorageKeys.Validate(key);
 
-        return Task.FromResult(this.Objects() is { } objects && objects.TryGetValue(key, out var item) ? (byte[]?)item.Content.ToArray() : null);
+        return Task.FromResult(
+            this.Objects() is { } objects && objects.TryGetValue(key, out var item)
+                ? new ObjectStorageEntry(key, item.Content.LongLength, item.LastModified, item.ContentType)
+                : null);
     }
 
     public async Task<bool> CopyTo(string key, Stream destination, CancellationToken cancellationToken)
@@ -116,7 +139,7 @@ internal sealed class MemoryObjectStorage : IGlobalObjectStorage
         var objects = this.store.Buckets.GetOrAdd(name, _ => new ConcurrentDictionary<string, MemoryObjectStorageStore.MemoryObject>(StringComparer.Ordinal));
         var marker = objects.GetOrAdd(
             ObjectStorageBuckets.EnvironmentMarkerKey,
-            _ => new MemoryObjectStorageStore.MemoryObject(ObjectStorageEnvironment.CreateMarker(this.options.Environment!), DateTimeOffset.UtcNow));
+            _ => new MemoryObjectStorageStore.MemoryObject(ObjectStorageEnvironment.CreateMarker(this.options.Environment!), "text/plain", DateTimeOffset.UtcNow));
 
         if (!ObjectStorageEnvironment.Matches(marker.Content, this.options.Environment!))
         {

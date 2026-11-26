@@ -31,7 +31,7 @@ public sealed class GlobalOnlyRegistrationTest : IDisposable
         using var scope = provider.CreateScope();
         var storage = scope.ServiceProvider.GetRequiredService<IObjectStorage>();
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => storage.Get("chave", CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => storage.OpenRead("chave", CancellationToken.None));
         Assert.Contains(nameof(IObjectStorageTenant), exception.Message, StringComparison.Ordinal);
     }
 

@@ -9,7 +9,11 @@ public interface IObjectStorage
 {
     Task Put(string key, Stream content, string contentType, CancellationToken cancellationToken);
 
-    Task<byte[]?> Get(string key, CancellationToken cancellationToken);
+    Task<ObjectStorageContent?> OpenRead(string key, CancellationToken cancellationToken);
+
+    Task<ObjectStorageContent?> OpenRead(string key, long offset, long? length, CancellationToken cancellationToken);
+
+    Task<ObjectStorageEntry?> Stat(string key, CancellationToken cancellationToken);
 
     Task<bool> CopyTo(string key, Stream destination, CancellationToken cancellationToken);
 

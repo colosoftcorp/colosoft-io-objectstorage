@@ -10,13 +10,16 @@ public sealed class MemoryObjectStorageStore
 
     internal sealed class MemoryObject
     {
-        public MemoryObject(byte[] content, DateTimeOffset lastModified)
+        public MemoryObject(byte[] content, string? contentType, DateTimeOffset lastModified)
         {
             this.Content = content;
+            this.ContentType = contentType;
             this.LastModified = lastModified;
         }
 
         public byte[] Content { get; }
+
+        public string? ContentType { get; }
 
         public DateTimeOffset LastModified { get; }
     }

@@ -41,6 +41,35 @@ services
 
 `IObjectStorage` é scoped (bucket da organização atual); `IGlobalObjectStorage` é singleton.
 
+### Leitura e gravação em stream
+
+Nada é carregado inteiro em memória pela biblioteca:
+
+| Operação | Comportamento |
+| --- | --- |
+| `Put(key, stream, contentType, ct)` | Aceita stream com ou sem tamanho conhecido. Na S3, até `MultipartThresholdMegabytes` (64) vai num envio só; acima disso, ou sem tamanho, vai em partes de `MultipartPartSizeMegabytes` (16, mínimo 5) e a memória usada fica em uma parte. Falha ou cancelamento abortam o upload e o objeto não fica visível |
+| `OpenRead(key, ct)` | Devolve `ObjectStorageContent` (`Stream`, `Length`, `TotalLength`, `ContentType`, `LastModified`) ou `null` se o objeto não existe. **Quem abre descarta** (`await using`): na S3 o conteúdo segura a conexão HTTP até o descarte |
+| `OpenRead(key, offset, length, ct)` | Só a faixa pedida (`length` nulo = até o fim). Faixa além do fim devolve conteúdo vazio |
+| `Stat(key, ct)` | Tamanho, data e tipo, sem baixar o conteúdo |
+| `CopyTo(key, destination, ct)` | Copia direto para outro stream (arquivo, resposta HTTP) |
+| `ObjectStorageContent.ToArray(ct)` | Para objetos pequenos (fotos, JSON): lê exatamente `Length` bytes, sem buffers intermediários |
+
+`HashingStream` calcula o hash (por exemplo SHA-256) do que passa por ele, na leitura ou na gravação,
+para conferir a integridade sem ler o conteúdo de novo:
+
+```csharp
+await using var content = await storage.OpenRead(key, ct);
+using var hashing = new HashingStream(content!.Stream, HashAlgorithmName.SHA256, leaveOpen: true);
+await hashing.CopyToAsync(destino, ct);
+var sha256 = hashing.GetHashHex();
+```
+
+O `TimeoutSeconds` vale por requisição. Num envio em partes, cada parte é uma requisição; num envio
+único, o arquivo inteiro precisa caber no tempo (até 64 MB por padrão).
+
+Uploads em partes interrompidos por queda do processo (sem chance de abortar) deixam partes órfãs no
+servidor; configure no storage uma regra de limpeza de uploads incompletos, se ele oferecer.
+
 ### Endpoint e credenciais
 
 | Configuração | Comportamento |

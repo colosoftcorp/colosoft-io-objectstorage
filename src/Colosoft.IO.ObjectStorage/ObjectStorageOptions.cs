@@ -26,6 +26,10 @@ public class ObjectStorageOptions
 
     public int TimeoutSeconds { get; set; } = 60;
 
+    public int MultipartThresholdMegabytes { get; set; } = 64;
+
+    public int MultipartPartSizeMegabytes { get; set; } = 16;
+
     public bool HasStaticCredentials => !string.IsNullOrWhiteSpace(this.AccessKey) && !string.IsNullOrWhiteSpace(this.SecretKey);
 
     public void Validate()
@@ -57,6 +61,16 @@ public class ObjectStorageOptions
         if (this.TimeoutSeconds <= 0)
         {
             throw new InvalidOperationException($"{SectionName}:{nameof(this.TimeoutSeconds)} precisa ser maior que zero.");
+        }
+
+        if (this.MultipartPartSizeMegabytes < 5 || this.MultipartPartSizeMegabytes > 5120)
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.MultipartPartSizeMegabytes)} precisa ficar entre 5 e 5120 (limites de parte do S3).");
+        }
+
+        if (this.MultipartThresholdMegabytes <= 0)
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(this.MultipartThresholdMegabytes)} precisa ser maior que zero.");
         }
     }
 

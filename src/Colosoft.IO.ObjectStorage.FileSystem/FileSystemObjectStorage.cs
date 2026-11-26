@@ -66,12 +66,56 @@ internal sealed class FileSystemObjectStorage : IGlobalObjectStorage
         }
     }
 
-    public async Task<byte[]?> Get(string key, CancellationToken cancellationToken)
+    public Task<ObjectStorageContent?> OpenRead(string key, CancellationToken cancellationToken) =>
+        this.OpenRead(key, 0, null, cancellationToken);
+
+    public Task<ObjectStorageContent?> OpenRead(string key, long offset, long? length, CancellationToken cancellationToken)
     {
-        using (var content = new MemoryStream())
+        ObjectStorageRange.Validate(offset, length);
+
+        var file = this.PathOf(this.BucketDirectory(), key);
+        FileStream source;
+
+        try
         {
-            return await this.CopyTo(key, content, cancellationToken).ConfigureAwait(false) ? content.ToArray() : null;
+            source = OpenShared(file);
         }
+        catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+        {
+            return Task.FromResult<ObjectStorageContent?>(null);
+        }
+
+        try
+        {
+            var total = source.Length;
+            var range = ObjectStorageRange.Resolve(offset, length, total);
+
+            source.Seek(range.Offset, SeekOrigin.Begin);
+
+            return Task.FromResult<ObjectStorageContent?>(
+                new ObjectStorageContent(
+                    new BoundedReadStream(source, range.Length),
+                    range.Length,
+                    total,
+                    null,
+                    new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero),
+                    null));
+        }
+        catch
+        {
+            source.Dispose();
+            throw;
+        }
+    }
+
+    public Task<ObjectStorageEntry?> Stat(string key, CancellationToken cancellationToken)
+    {
+        var info = new FileInfo(this.PathOf(this.BucketDirectory(), key));
+
+        return Task.FromResult(
+            info.Exists
+                ? new ObjectStorageEntry(key, info.Length, new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero))
+                : null);
     }
 
     public async Task<bool> CopyTo(string key, Stream destination, CancellationToken cancellationToken)
@@ -82,13 +126,18 @@ internal sealed class FileSystemObjectStorage : IGlobalObjectStorage
         }
 
         var file = this.PathOf(this.BucketDirectory(), key);
+        FileStream source;
 
-        if (!File.Exists(file))
+        try
+        {
+            source = OpenShared(file);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
         {
             return false;
         }
 
-        using (var source = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, true))
+        using (source)
         {
             await source.CopyToAsync(destination, BufferSize, cancellationToken).ConfigureAwait(false);
         }
@@ -146,6 +195,9 @@ internal sealed class FileSystemObjectStorage : IGlobalObjectStorage
 
         return Task.FromResult(File.Exists(marker) && ObjectStorageEnvironment.Matches(File.ReadAllBytes(marker), this.options.Environment!));
     }
+
+    private static FileStream OpenShared(string file) =>
+        new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, BufferSize, true);
 
     private string BucketDirectory() => Path.Combine(this.root.Path, this.bucket());
 
