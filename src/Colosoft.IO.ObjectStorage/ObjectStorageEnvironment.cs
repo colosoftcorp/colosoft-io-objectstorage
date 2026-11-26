@@ -29,4 +29,18 @@ public static class ObjectStorageEnvironment
 
     public static Func<string> TenantBucketProvider(ObjectStorageOptions options, IObjectStorageTenant tenant) =>
         () => TenantBucket(options, tenant);
+
+    public static Func<string> TenantBucketProvider(ObjectStorageOptions options, IServiceProvider services)
+    {
+        if (services == null)
+        {
+            throw new ArgumentNullException(nameof(services));
+        }
+
+        return () => TenantBucket(
+            options,
+            services.GetService(typeof(IObjectStorageTenant)) as IObjectStorageTenant
+                ?? throw new InvalidOperationException(
+                    $"{nameof(IObjectStorage)} precisa de um {nameof(IObjectStorageTenant)} registrado. Para usar só o bucket global, injete {nameof(IGlobalObjectStorage)}."));
+    }
 }

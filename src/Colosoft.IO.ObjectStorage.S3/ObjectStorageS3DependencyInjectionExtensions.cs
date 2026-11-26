@@ -27,7 +27,11 @@ public static class ObjectStorageS3DependencyInjectionExtensions
         services.TryAddSingleton(options);
         services.TryAddSingleton<S3BucketRegistry>();
         services.TryAddSingleton<IAmazonS3>(_ => CreateClient(options));
-        services.TryAddScoped<IObjectStorage, S3ObjectStorage>();
+        services.TryAddScoped<IObjectStorage>(f => new S3ObjectStorage(
+            f.GetRequiredService<IAmazonS3>(),
+            options,
+            ObjectStorageEnvironment.TenantBucketProvider(options, f),
+            f.GetRequiredService<S3BucketRegistry>()));
         services.TryAddSingleton<IGlobalObjectStorage>(f => new S3ObjectStorage(
             f.GetRequiredService<IAmazonS3>(),
             options,

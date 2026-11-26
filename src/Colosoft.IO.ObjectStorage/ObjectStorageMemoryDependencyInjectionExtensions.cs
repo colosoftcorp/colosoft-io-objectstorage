@@ -22,7 +22,10 @@ public static class ObjectStorageMemoryDependencyInjectionExtensions
 
         services.TryAddSingleton(options);
         services.TryAddSingleton<MemoryObjectStorageStore>();
-        services.TryAddScoped<Colosoft.IO.ObjectStorage.IObjectStorage, MemoryObjectStorage>();
+        services.TryAddScoped<Colosoft.IO.ObjectStorage.IObjectStorage>(f => new MemoryObjectStorage(
+            f.GetRequiredService<MemoryObjectStorageStore>(),
+            options,
+            Colosoft.IO.ObjectStorage.ObjectStorageEnvironment.TenantBucketProvider(options, f)));
         services.TryAddSingleton<Colosoft.IO.ObjectStorage.IGlobalObjectStorage>(f => new MemoryObjectStorage(
             f.GetRequiredService<MemoryObjectStorageStore>(),
             options,

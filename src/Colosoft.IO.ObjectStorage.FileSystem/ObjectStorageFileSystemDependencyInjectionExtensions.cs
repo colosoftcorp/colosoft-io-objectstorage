@@ -25,7 +25,10 @@ public static class ObjectStorageFileSystemDependencyInjectionExtensions
 
         services.TryAddSingleton(options);
         services.TryAddSingleton(root);
-        services.TryAddScoped<IObjectStorage, FileSystemObjectStorage>();
+        services.TryAddScoped<IObjectStorage>(f => new FileSystemObjectStorage(
+            root,
+            options,
+            ObjectStorageEnvironment.TenantBucketProvider(options, f)));
         services.TryAddSingleton<IGlobalObjectStorage>(_ => new FileSystemObjectStorage(
             root,
             options,
